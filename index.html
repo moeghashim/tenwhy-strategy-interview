@@ -1,0 +1,1320 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>tenwhy — Strategy Interview</title>
+<style>
+  :root {
+    --bg: #fafaf9;
+    --surface: #ffffff;
+    --surface-alt: #f5f5f4;
+    --border: #e7e5e4;
+    --border-strong: #d6d3d1;
+    --text: #1c1917;
+    --text-muted: #57534e;
+    --text-dim: #78716c;
+    --accent: #0f766e;
+    --accent-light: #ccfbf1;
+    --tension: #b45309;
+    --tension-light: #fef3c7;
+    --tension-strong: #92400e;
+    --mitigates: #4d7c0f;
+    --mitigates-light: #ecfccb;
+    --implies: #475569;
+    --shape: #1e40af;
+    --shape-light: #dbeafe;
+    --slice: #166534;
+    --slice-light: #dcfce7;
+    --shadow-sm: 0 1px 2px rgba(0,0,0,0.04);
+    --shadow: 0 4px 12px rgba(0,0,0,0.06);
+    --shadow-lg: 0 10px 30px rgba(0,0,0,0.08);
+    --radius: 10px;
+    --radius-sm: 6px;
+    --font: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+    --mono: ui-monospace, "SF Mono", Menlo, Monaco, Consolas, monospace;
+  }
+
+  * { box-sizing: border-box; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    margin: 0;
+    font-family: var(--font);
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.55;
+    font-size: 15px;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .container {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 48px 24px 96px;
+  }
+
+  header.hero {
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 32px;
+    margin-bottom: 48px;
+  }
+
+  .eyebrow {
+    font-family: var(--mono);
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--text-dim);
+    margin-bottom: 12px;
+  }
+
+  h1 {
+    font-size: 38px;
+    line-height: 1.15;
+    margin: 0 0 12px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+  }
+
+  .subtitle {
+    color: var(--text-muted);
+    font-size: 17px;
+    max-width: 720px;
+  }
+
+  .pitch {
+    margin-top: 24px;
+    padding: 20px 24px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--accent);
+    border-radius: var(--radius);
+    color: var(--text-muted);
+    font-style: italic;
+  }
+  .pitch strong { color: var(--text); font-style: normal; }
+
+  section {
+    margin-bottom: 56px;
+  }
+
+  h2 {
+    font-size: 24px;
+    margin: 0 0 8px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+  }
+
+  h2 .num {
+    font-family: var(--mono);
+    color: var(--text-dim);
+    font-weight: 500;
+    margin-right: 8px;
+    font-size: 0.7em;
+  }
+
+  .section-sub {
+    color: var(--text-muted);
+    margin: 0 0 24px;
+    max-width: 720px;
+  }
+
+  /* -------- Map -------- */
+  .map-wrap {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 24px;
+    box-shadow: var(--shadow);
+  }
+
+  .map-controls {
+    display: flex;
+    gap: 16px;
+    align-items: center;
+    margin-bottom: 20px;
+    flex-wrap: wrap;
+  }
+  .legend {
+    display: flex;
+    gap: 14px;
+    flex-wrap: wrap;
+    font-size: 13px;
+    color: var(--text-muted);
+  }
+  .legend-item { display: inline-flex; align-items: center; gap: 6px; }
+  .legend-swatch { width: 24px; height: 3px; border-radius: 2px; }
+  .legend-swatch.tension { background: var(--tension); }
+  .legend-swatch.mitigates { background: var(--mitigates); }
+  .legend-swatch.implies { background: var(--implies); }
+
+  .map-hint {
+    font-size: 12px;
+    color: var(--text-dim);
+    margin-left: auto;
+  }
+
+  svg.map {
+    width: 100%;
+    height: auto;
+    display: block;
+    user-select: none;
+  }
+
+  .node-rect {
+    fill: var(--surface-alt);
+    stroke: var(--border-strong);
+    stroke-width: 1.5;
+    rx: 8;
+    cursor: pointer;
+    transition: fill 0.15s ease, stroke 0.15s ease, filter 0.15s ease;
+  }
+  .node-group:hover .node-rect {
+    fill: #fff;
+    stroke: var(--accent);
+    filter: drop-shadow(0 4px 12px rgba(0,0,0,0.1));
+  }
+  .node-group.active .node-rect {
+    fill: var(--accent-light);
+    stroke: var(--accent);
+    stroke-width: 2;
+  }
+
+  .node-label {
+    fill: var(--text);
+    font-size: 13px;
+    font-weight: 600;
+    pointer-events: none;
+    text-anchor: middle;
+  }
+  .node-sub {
+    fill: var(--text-dim);
+    font-size: 11px;
+    font-family: var(--mono);
+    pointer-events: none;
+    text-anchor: middle;
+  }
+
+  .group-label {
+    fill: var(--text-dim);
+    font-size: 11px;
+    font-family: var(--mono);
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    text-anchor: middle;
+  }
+  .group-divider {
+    stroke: var(--border);
+    stroke-width: 1;
+    stroke-dasharray: 4 4;
+  }
+
+  .edge {
+    fill: none;
+    stroke-width: 2;
+    opacity: 0.45;
+    cursor: pointer;
+    transition: opacity 0.2s ease, stroke-width 0.2s ease;
+  }
+  .edge.tension { stroke: var(--tension); stroke-dasharray: 6 4; }
+  .edge.mitigates { stroke: var(--mitigates); }
+  .edge.implies { stroke: var(--implies); stroke-dasharray: 2 4; }
+  .edge:hover, .edge.active {
+    opacity: 1;
+    stroke-width: 3;
+  }
+  .edges.dimmed .edge:not(.active) { opacity: 0.08; }
+  .nodes.dimmed .node-group:not(.active) .node-rect {
+    opacity: 0.35;
+  }
+
+  .edge-label {
+    font-size: 11px;
+    fill: var(--text-muted);
+    background: var(--surface);
+    pointer-events: none;
+    text-anchor: middle;
+    opacity: 0;
+    transition: opacity 0.2s ease;
+    font-weight: 500;
+  }
+  .edge-label.visible { opacity: 1; }
+  .edge-label-bg {
+    fill: var(--surface);
+    stroke: var(--border);
+    stroke-width: 1;
+    rx: 4;
+    opacity: 0;
+    transition: opacity 0.2s ease;
+  }
+  .edge-label-bg.visible { opacity: 1; }
+
+  /* -------- Decision cards -------- */
+  .cards {
+    display: grid;
+    gap: 16px;
+  }
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+    transition: box-shadow 0.2s ease, border-color 0.2s ease;
+    scroll-margin-top: 20px;
+  }
+  .card.highlighted {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px var(--accent-light), var(--shadow);
+  }
+
+  .card-header {
+    display: flex;
+    align-items: flex-start;
+    gap: 16px;
+    padding: 20px 24px;
+    cursor: pointer;
+    background: var(--surface);
+    transition: background 0.15s ease;
+  }
+  .card-header:hover { background: var(--surface-alt); }
+  .card-number {
+    font-family: var(--mono);
+    font-size: 13px;
+    color: var(--text-dim);
+    padding: 4px 8px;
+    background: var(--surface-alt);
+    border-radius: var(--radius-sm);
+    flex-shrink: 0;
+  }
+  .card-title {
+    flex: 1;
+    font-weight: 600;
+    font-size: 16px;
+  }
+  .card-answer-preview {
+    font-size: 13px;
+    color: var(--accent);
+    font-weight: 600;
+    flex-shrink: 0;
+    background: var(--accent-light);
+    padding: 4px 10px;
+    border-radius: 999px;
+  }
+  .card-chevron {
+    color: var(--text-dim);
+    transition: transform 0.2s ease;
+    flex-shrink: 0;
+  }
+  .card.open .card-chevron { transform: rotate(90deg); }
+
+  .card-body {
+    display: none;
+    padding: 0 24px 24px 60px;
+    border-top: 1px solid var(--border);
+    padding-top: 20px;
+  }
+  .card.open .card-body { display: block; }
+
+  .body-section {
+    margin-bottom: 18px;
+  }
+  .body-label {
+    font-family: var(--mono);
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--text-dim);
+    margin-bottom: 6px;
+  }
+  .body-content {
+    color: var(--text);
+  }
+  .body-content.muted { color: var(--text-muted); }
+
+  .options {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: grid;
+    gap: 6px;
+  }
+  .option {
+    padding: 8px 12px;
+    background: var(--surface-alt);
+    border-radius: var(--radius-sm);
+    font-size: 14px;
+    color: var(--text-muted);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .option.chosen {
+    background: var(--accent-light);
+    color: var(--text);
+    font-weight: 500;
+  }
+  .option .check {
+    width: 16px;
+    flex-shrink: 0;
+    color: var(--accent);
+    visibility: hidden;
+  }
+  .option.chosen .check { visibility: visible; }
+
+  .commentary {
+    padding: 16px 18px;
+    background: #fffbeb;
+    border-left: 3px solid var(--tension);
+    border-radius: var(--radius-sm);
+    color: var(--text);
+    font-size: 14px;
+  }
+  .commentary ol, .commentary ul { margin: 8px 0 0; padding-left: 22px; }
+  .commentary li { margin-bottom: 4px; }
+
+  .tension-chips {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-top: 6px;
+  }
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 4px 10px;
+    background: var(--tension-light);
+    color: var(--tension-strong);
+    border-radius: 999px;
+    font-size: 12px;
+    cursor: pointer;
+    border: none;
+    font-family: var(--font);
+    transition: background 0.15s ease;
+  }
+  .chip:hover { background: #fde68a; }
+  .chip.mitigates { background: var(--mitigates-light); color: #3f6212; }
+  .chip.mitigates:hover { background: #d9f99d; }
+  .chip.implies { background: #f1f5f9; color: var(--implies); }
+
+  /* -------- Tensions list -------- */
+  .tensions-list {
+    display: grid;
+    gap: 16px;
+  }
+  .tension-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-left: 4px solid var(--tension);
+    border-radius: var(--radius);
+    padding: 20px 24px;
+    scroll-margin-top: 20px;
+    transition: box-shadow 0.2s ease, transform 0.2s ease;
+  }
+  .tension-card.highlighted {
+    box-shadow: 0 0 0 3px var(--tension-light), var(--shadow);
+  }
+  .tension-card .title {
+    font-weight: 700;
+    margin-bottom: 8px;
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+  .tension-card .links {
+    display: flex;
+    gap: 6px;
+    font-size: 12px;
+    font-family: var(--mono);
+    color: var(--text-dim);
+  }
+  .tension-card .links button {
+    background: var(--surface-alt);
+    border: 1px solid var(--border);
+    padding: 2px 8px;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    font-family: var(--mono);
+    color: var(--text-muted);
+    transition: all 0.15s ease;
+  }
+  .tension-card .links button:hover {
+    background: var(--tension-light);
+    color: var(--tension-strong);
+    border-color: var(--tension);
+  }
+  .tension-card p { margin: 6px 0; color: var(--text-muted); }
+  .tension-card .resolution {
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px dashed var(--border);
+    color: var(--text);
+  }
+  .tension-card .resolution strong {
+    color: var(--accent);
+    font-family: var(--mono);
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+
+  /* -------- Shape and slice -------- */
+  .panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 28px;
+    box-shadow: var(--shadow-sm);
+  }
+  .panel.shape {
+    border-left: 4px solid var(--shape);
+  }
+  .panel.slice {
+    border-left: 4px solid var(--slice);
+    background: linear-gradient(180deg, var(--slice-light) 0%, var(--surface) 60%);
+  }
+  .shape-list {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: grid;
+    gap: 10px;
+  }
+  .shape-list li {
+    padding-left: 28px;
+    position: relative;
+  }
+  .shape-list li::before {
+    content: "→";
+    position: absolute;
+    left: 0;
+    color: var(--shape);
+    font-weight: 700;
+  }
+  .shape-list strong { color: var(--shape); }
+
+  .slice .win {
+    background: var(--surface);
+    border: 1px solid var(--slice);
+    padding: 16px 20px;
+    border-radius: var(--radius);
+    margin-top: 16px;
+  }
+  .slice .win-label {
+    font-family: var(--mono);
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--slice);
+    margin-bottom: 6px;
+  }
+  .slice .branches {
+    margin-top: 16px;
+    display: grid;
+    gap: 8px;
+    font-size: 14px;
+  }
+  .slice .branch {
+    padding: 10px 14px;
+    background: var(--surface);
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border);
+  }
+  .slice .branch.yes { border-left: 3px solid var(--slice); }
+  .slice .branch.no { border-left: 3px solid var(--tension); }
+
+  .deferred {
+    background: var(--surface);
+    border: 1px dashed var(--border-strong);
+    border-radius: var(--radius);
+    padding: 20px 24px;
+  }
+  .deferred ul {
+    margin: 12px 0 0;
+    padding-left: 22px;
+    color: var(--text-muted);
+  }
+  .deferred li { margin-bottom: 6px; }
+
+  footer {
+    margin-top: 64px;
+    padding-top: 32px;
+    border-top: 1px solid var(--border);
+    color: var(--text-muted);
+    font-size: 14px;
+  }
+  footer ol {
+    padding-left: 22px;
+    margin: 12px 0 0;
+  }
+  footer li { margin-bottom: 6px; }
+
+  /* nav */
+  .toc {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin: 24px 0 0;
+    font-size: 13px;
+  }
+  .toc a {
+    padding: 6px 12px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    color: var(--text-muted);
+    text-decoration: none;
+    transition: all 0.15s ease;
+  }
+  .toc a:hover {
+    background: var(--accent-light);
+    color: var(--accent);
+    border-color: var(--accent);
+  }
+
+  @media (max-width: 700px) {
+    h1 { font-size: 28px; }
+    .container { padding: 32px 16px 64px; }
+    .card-body { padding-left: 24px; }
+    svg.map { font-size: 11px; }
+    .card-header { flex-wrap: wrap; }
+    .card-answer-preview { order: 3; width: 100%; text-align: center; }
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+
+<header class="hero">
+  <div class="eyebrow">Strategy interview · 2026-05-24</div>
+  <h1>tenwhy — decisions, tensions, and the first slice</h1>
+  <p class="subtitle">A snapshot of the choices made during a strategy interview, the conflicts those choices create, and the one concrete commitment to ship next. Use it as a baseline if you ever restart this design process.</p>
+  <div class="pitch">
+    <strong>The pitch:</strong> tenwhy.com is where users come to express the desire to build companies (e.g. an online store). tenwhy assembles a collection of agents the user needs to build that kind of business — SEO, store, catalog, etc. We need to build the orchestrator, the agents themselves, self-improving behavior, the oversight dashboard, and the infrastructure for both.
+  </div>
+  <nav class="toc">
+    <a href="#map">Map</a>
+    <a href="#decisions">Decisions</a>
+    <a href="#tensions">Tensions</a>
+    <a href="#shape">Shape</a>
+    <a href="#slice">First slice</a>
+    <a href="#deferred">Deferred</a>
+  </nav>
+</header>
+
+<!-- ===================== MAP ===================== -->
+<section id="map">
+  <h2>The map</h2>
+  <p class="section-sub">Ten decisions, grouped by what they're about. The colored edges show how they relate — orange dashed = tension, green solid = mitigates, gray dotted = implies. Hover an edge to read it; click a node to jump to the full Q&amp;A.</p>
+
+  <div class="map-wrap">
+    <div class="map-controls">
+      <div class="legend">
+        <span class="legend-item"><span class="legend-swatch tension"></span>tension</span>
+        <span class="legend-item"><span class="legend-swatch mitigates"></span>mitigates</span>
+        <span class="legend-item"><span class="legend-swatch implies"></span>implies</span>
+      </div>
+      <div class="map-hint">hover edges · click nodes</div>
+    </div>
+
+    <svg class="map" viewBox="0 0 1000 640" xmlns="http://www.w3.org/2000/svg">
+      <!-- Column dividers and labels -->
+      <line class="group-divider" x1="333" y1="40" x2="333" y2="600" />
+      <line class="group-divider" x1="666" y1="40" x2="666" y2="600" />
+      <text class="group-label" x="167" y="30">Architecture</text>
+      <text class="group-label" x="500" y="30">Improvement loop</text>
+      <text class="group-label" x="833" y="30">Strategy &amp; GTM</text>
+
+      <!-- Edges first so nodes overlay them -->
+      <g class="edges" id="edges">
+        <!-- T1: Q1 DAG <-> Q7 State (intra col1) -->
+        <path class="edge tension" data-edge="t1" data-nodes="q1,q7" data-label="DAGs need structured inputs"
+              d="M 167 105 C 80 200, 80 420, 167 510" />
+        <!-- T2: Q6 Cross-platform <-> Q9 SEO (intra col3) -->
+        <path class="edge tension" data-edge="t2" data-nodes="q6,q9" data-label="SEO is per-site, not cross-platform"
+              d="M 920 105 C 990 200, 990 320, 920 360" />
+        <!-- T3: Q6 Cross-platform <-> Q7 State (col3 to col1, big diagonal) -->
+        <path class="edge tension" data-edge="t3" data-nodes="q6,q7" data-label="Integrations need structured data"
+              d="M 833 130 C 600 600, 400 600, 167 530" />
+        <!-- T4: Q4 Owner <-> Q5 Guardrails (intra col1, adjacent) -->
+        <path class="edge tension" data-edge="t4" data-nodes="q4,q5" data-label="Guardrails collapse Owner into Manager"
+              d="M 280 245 C 320 280, 320 320, 280 360" />
+        <!-- T5: Q2 Self-judge <-> Q10 Pricing (col2 to col3) -->
+        <path class="edge tension" data-edge="t5" data-nodes="q2,q10" data-label="Self-improving + metered = bill shock"
+              d="M 600 175 C 750 400, 800 480, 833 510" />
+        <!-- T6: Q2 Self-judge <-> Q9 SEO (col2 to col3) -->
+        <path class="edge tension" data-edge="t6" data-nodes="q2,q9" data-label="Feedback lag breaks self-judging"
+              d="M 600 175 C 700 250, 770 320, 833 360" />
+        <!-- Mitigations -->
+        <!-- M1: Q3 mitigates Q2 -->
+        <path class="edge mitigates" data-edge="m1" data-nodes="q3,q2" data-label="Recalibration mitigates drift"
+              d="M 500 305 L 500 195" />
+        <!-- Implications -->
+        <!-- I1: Q8 implies Q9 -->
+        <path class="edge implies" data-edge="i1" data-nodes="q8,q9" data-label="MVP shape implies which agent"
+              d="M 833 245 L 833 330" />
+      </g>
+
+      <!-- Nodes -->
+      <g class="nodes" id="nodes">
+        <!-- Column 1: Architecture -->
+        <g class="node-group" data-node="q1" transform="translate(167 80)">
+          <rect class="node-rect" x="-90" y="-25" width="180" height="50" />
+          <text class="node-label" x="0" y="-2">Agent = DAG</text>
+          <text class="node-sub" x="0" y="14">Q1</text>
+        </g>
+        <g class="node-group" data-node="q4" transform="translate(167 220)">
+          <rect class="node-rect" x="-90" y="-25" width="180" height="50" />
+          <text class="node-label" x="0" y="-2">Owner mode</text>
+          <text class="node-sub" x="0" y="14">Q4</text>
+        </g>
+        <g class="node-group" data-node="q5" transform="translate(167 360)">
+          <rect class="node-rect" x="-90" y="-25" width="180" height="50" />
+          <text class="node-label" x="0" y="-2">Hard guardrails</text>
+          <text class="node-sub" x="0" y="14">Q5</text>
+        </g>
+        <g class="node-group" data-node="q7" transform="translate(167 510)">
+          <rect class="node-rect" x="-90" y="-25" width="180" height="50" />
+          <text class="node-label" x="0" y="-2">Freeform state</text>
+          <text class="node-sub" x="0" y="14">Q7</text>
+        </g>
+
+        <!-- Column 2: Improvement loop -->
+        <g class="node-group" data-node="q2" transform="translate(500 170)">
+          <rect class="node-rect" x="-100" y="-25" width="200" height="50" />
+          <text class="node-label" x="0" y="-2">Agent self-judges</text>
+          <text class="node-sub" x="0" y="14">Q2</text>
+        </g>
+        <g class="node-group" data-node="q3" transform="translate(500 330)">
+          <rect class="node-rect" x="-100" y="-25" width="200" height="50" />
+          <text class="node-label" x="0" y="-2">Ground-truth recal.</text>
+          <text class="node-sub" x="0" y="14">Q3</text>
+        </g>
+
+        <!-- Column 3: Strategy & GTM -->
+        <g class="node-group" data-node="q6" transform="translate(833 80)">
+          <rect class="node-rect" x="-90" y="-25" width="180" height="50" />
+          <text class="node-label" x="0" y="-2">Cross-platform</text>
+          <text class="node-sub" x="0" y="14">Q6</text>
+        </g>
+        <g class="node-group" data-node="q8" transform="translate(833 220)">
+          <rect class="node-rect" x="-90" y="-25" width="180" height="50" />
+          <text class="node-label" x="0" y="-2">One killer agent</text>
+          <text class="node-sub" x="0" y="14">Q8</text>
+        </g>
+        <g class="node-group" data-node="q9" transform="translate(833 360)">
+          <rect class="node-rect" x="-90" y="-25" width="180" height="50" />
+          <text class="node-label" x="0" y="-2">SEO agent first</text>
+          <text class="node-sub" x="0" y="14">Q9</text>
+        </g>
+        <g class="node-group" data-node="q10" transform="translate(833 510)">
+          <rect class="node-rect" x="-90" y="-25" width="180" height="50" />
+          <text class="node-label" x="0" y="-2">Sub + metered</text>
+          <text class="node-sub" x="0" y="14">Q10</text>
+        </g>
+      </g>
+
+      <!-- Edge label layer (rendered on hover via JS) -->
+      <g id="edge-label-layer"></g>
+    </svg>
+  </div>
+</section>
+
+<!-- ===================== DECISIONS ===================== -->
+<section id="decisions">
+  <h2>The decisions</h2>
+  <p class="section-sub">Each question that was asked, why it mattered, the options offered, the answer chosen, and the commentary on that choice. Click a row to expand.</p>
+
+  <div class="cards" id="cards">
+
+    <article class="card" id="q1">
+      <header class="card-header">
+        <span class="card-number">Q1</span>
+        <span class="card-title">What is an agent in tenwhy, technically?</span>
+        <span class="card-answer-preview">DAG of LLM calls</span>
+        <span class="card-chevron">›</span>
+      </header>
+      <div class="card-body">
+        <div class="body-section"><div class="body-label">Why this question</div><div class="body-content muted">"SEO agent," "catalog agent" are job descriptions, not artifacts. The technical answer determines every infra decision downstream.</div></div>
+        <div class="body-section"><div class="body-label">Options</div>
+          <ul class="options">
+            <li class="option"><span class="check">✓</span>Prompt + tools, on demand</li>
+            <li class="option"><span class="check">✓</span>Long-running autonomous worker</li>
+            <li class="option chosen"><span class="check">✓</span>Workflow / DAG of LLM calls</li>
+            <li class="option"><span class="check">✓</span>Fine-tuned specialist model</li>
+          </ul>
+        </div>
+        <div class="body-section"><div class="body-label">Commentary</div>
+          <div class="commentary">Sensible default. DAGs are testable, debuggable, composable; each node has an explicit contract. Less "agent-y" magic, more Airflow-with-LLMs — a feature for a platform that needs to be trustworthy.</div>
+        </div>
+        <div class="body-section"><div class="body-label">Related</div>
+          <div class="tension-chips">
+            <button class="chip" data-jump-tension="t1">⚠ DAGs vs freeform state</button>
+          </div>
+        </div>
+      </div>
+    </article>
+
+    <article class="card" id="q2">
+      <header class="card-header">
+        <span class="card-number">Q2</span>
+        <span class="card-title">What's the actual feedback signal that drives self-improvement?</span>
+        <span class="card-answer-preview">Agent self-judges</span>
+        <span class="card-chevron">›</span>
+      </header>
+      <div class="card-body">
+        <div class="body-section"><div class="body-label">Why this question</div><div class="body-content muted">"Self-improving" is the most hand-waved phrase in AI products. Improving requires a measurable outcome, a closed loop, and a rollback path.</div></div>
+        <div class="body-section"><div class="body-label">Options</div>
+          <ul class="options">
+            <li class="option"><span class="check">✓</span>Business outcome (revenue, CVR, traffic)</li>
+            <li class="option"><span class="check">✓</span>Human review / thumbs</li>
+            <li class="option"><span class="check">✓</span>A/B test vs. prior version</li>
+            <li class="option chosen"><span class="check">✓</span>Agent grades itself (LLM judge)</li>
+          </ul>
+        </div>
+        <div class="body-section"><div class="body-label">Commentary</div>
+          <div class="commentary">Flagged as most likely to produce a doom loop. The agent's view of "better" can drift arbitrarily far from reality. Cheapest, fastest, most dangerous loop. Workable only with strong ground-truth recalibration — see Q3.</div>
+        </div>
+        <div class="body-section"><div class="body-label">Related</div>
+          <div class="tension-chips">
+            <button class="chip mitigates" data-jump-edge="m1">↳ mitigated by Q3</button>
+            <button class="chip" data-jump-tension="t5">⚠ bill shock w/ metered pricing</button>
+            <button class="chip" data-jump-tension="t6">⚠ SEO feedback lag</button>
+          </div>
+        </div>
+      </div>
+    </article>
+
+    <article class="card" id="q3">
+      <header class="card-header">
+        <span class="card-number">Q3</span>
+        <span class="card-title">How do you prevent self-judging drift?</span>
+        <span class="card-answer-preview">Periodic recalibration</span>
+        <span class="card-chevron">›</span>
+      </header>
+      <div class="card-body">
+        <div class="body-section"><div class="body-label">Why this question</div><div class="body-content muted">"Agent grades itself" alone is a doom loop. Wanted to see the mitigation plan.</div></div>
+        <div class="body-section"><div class="body-label">Options</div>
+          <ul class="options">
+            <li class="option chosen"><span class="check">✓</span>Periodic ground-truth recalibration</li>
+            <li class="option"><span class="check">✓</span>Independent judge (different model)</li>
+            <li class="option"><span class="check">✓</span>Human spot-checks on sample</li>
+            <li class="option"><span class="check">✓</span>"I haven't thought this through yet"</li>
+          </ul>
+        </div>
+        <div class="body-section"><div class="body-label">Commentary</div>
+          <div class="commentary">Coherent, but the recalibration loop is only as fast as the ground-truth signal. SEO = weeks. Ad spend = days. Catalog/PDP = hours. Whatever vertical you start with, that lag <em>is</em> the speed limit of self-improvement. Don't promise faster than ground truth allows.</div>
+        </div>
+      </div>
+    </article>
+
+    <article class="card" id="q4">
+      <header class="card-header">
+        <span class="card-number">Q4</span>
+        <span class="card-title">How much autonomy do agents have over the user's company?</span>
+        <span class="card-answer-preview">Owner mode</span>
+        <span class="card-chevron">›</span>
+      </header>
+      <div class="card-body">
+        <div class="body-section"><div class="body-label">Why this question</div><div class="body-content muted">The autonomy dial changes UI, liability, trust story, sale — everything.</div></div>
+        <div class="body-section"><div class="body-label">Options</div>
+          <ul class="options">
+            <li class="option"><span class="check">✓</span>Assistant: user approves every action</li>
+            <li class="option"><span class="check">✓</span>Manager: user approves milestones</li>
+            <li class="option chosen"><span class="check">✓</span>Owner: agents run the business</li>
+            <li class="option"><span class="check">✓</span>Tiered by risk / dollar amount</li>
+          </ul>
+        </div>
+        <div class="body-section"><div class="body-label">Commentary</div>
+          <div class="commentary">Most differentiated answer in the market, hardest to actually deliver. Real Owner mode means real liability. Most teams pitching Owner mode end up shipping Manager mode wearing an Owner mask — which is fine, but be honest internally about which you're actually building.</div>
+        </div>
+        <div class="body-section"><div class="body-label">Related</div>
+          <div class="tension-chips">
+            <button class="chip" data-jump-tension="t4">⚠ guardrails vs Owner mode</button>
+          </div>
+        </div>
+      </div>
+    </article>
+
+    <article class="card" id="q5">
+      <header class="card-header">
+        <span class="card-number">Q5</span>
+        <span class="card-title">When an Owner-mode agent makes an expensive mistake, who eats it?</span>
+        <span class="card-answer-preview">Hard guardrails</span>
+        <span class="card-chevron">›</span>
+      </header>
+      <div class="card-body">
+        <div class="body-section"><div class="body-label">Why this question</div><div class="body-content muted">Owner mode is empty without a liability answer.</div></div>
+        <div class="body-section"><div class="body-label">Options</div>
+          <ul class="options">
+            <li class="option"><span class="check">✓</span>tenwhy guarantees / refunds losses</li>
+            <li class="option"><span class="check">✓</span>User accepts terms; it's on them</li>
+            <li class="option chosen"><span class="check">✓</span>Hard guardrails make catastrophes impossible</li>
+            <li class="option"><span class="check">✓</span>Insurance product baked into pricing</li>
+          </ul>
+        </div>
+        <div class="body-section"><div class="body-label">Commentary</div>
+          <div class="commentary">Pragmatic, with a consequence: it collapses Owner mode into Manager mode for any consequential or irreversible action. Spend caps and approval thresholds <em>are</em> milestone gates. The marketing can still say "agents run your business" — but build it knowing the reality is "agents run your business within tight rails." The honest pitch is more sellable than the magical one anyway.</div>
+        </div>
+        <div class="body-section"><div class="body-label">Related</div>
+          <div class="tension-chips">
+            <button class="chip" data-jump-tension="t4">⚠ guardrails collapse Owner mode</button>
+          </div>
+        </div>
+      </div>
+    </article>
+
+    <article class="card" id="q6">
+      <header class="card-header">
+        <span class="card-number">Q6</span>
+        <span class="card-title">What's the wedge against Shopify shipping their own agent layer?</span>
+        <span class="card-answer-preview">Cross-platform</span>
+        <span class="card-chevron">›</span>
+      </header>
+      <div class="card-body">
+        <div class="body-section"><div class="body-label">Why this question</div><div class="body-content muted">They will. Orchestration alone is not a moat once models are good enough.</div></div>
+        <div class="body-section"><div class="body-label">Options</div>
+          <ul class="options">
+            <li class="option chosen"><span class="check">✓</span>Cross-platform from day one</li>
+            <li class="option"><span class="check">✓</span>Outcomes data compounds across customers</li>
+            <li class="option"><span class="check">✓</span>Vertical depth beyond ecommerce</li>
+            <li class="option"><span class="check">✓</span>GTM and brand, not tech</li>
+          </ul>
+        </div>
+        <div class="body-section"><div class="body-label">Commentary</div>
+          <div class="commentary">Solid choice — no single-platform owner will ever optimize for multi-platform reality. But the consequence: <strong>tenwhy's real moat becomes being a great integration platform, not a great AI platform.</strong> Half the engineering will be Shopify/Woo/Amazon/TikTok adapters, auth, rate limits, schema mapping. Plan accordingly.</div>
+        </div>
+        <div class="body-section"><div class="body-label">Related</div>
+          <div class="tension-chips">
+            <button class="chip" data-jump-tension="t2">⚠ SEO is per-site</button>
+            <button class="chip" data-jump-tension="t3">⚠ integrations need structured data</button>
+          </div>
+        </div>
+      </div>
+    </article>
+
+    <article class="card" id="q7">
+      <header class="card-header">
+        <span class="card-number">Q7</span>
+        <span class="card-title">How do agents share state about the customer's company?</span>
+        <span class="card-answer-preview">Vector store + notes</span>
+        <span class="card-chevron">›</span>
+      </header>
+      <div class="card-body">
+        <div class="body-section"><div class="body-label">Why this question</div><div class="body-content muted">Multiple agents on one company need a shared world model. This decision is one of the most consequential architecture choices.</div></div>
+        <div class="body-section"><div class="body-label">Options</div>
+          <ul class="options">
+            <li class="option"><span class="check">✓</span>Canonical company object (DB)</li>
+            <li class="option"><span class="check">✓</span>Event bus + agents subscribe</li>
+            <li class="option chosen"><span class="check">✓</span>Shared memory / vector store + notes</li>
+            <li class="option"><span class="check">✓</span>Hybrid: structured for facts, notes for context</li>
+          </ul>
+        </div>
+        <div class="body-section"><div class="body-label">Commentary</div>
+          <div class="commentary">Most "agent-y" option, most risky for correctness. Contradicts DAG choice from Q1 (DAGs need structured inputs). And cross-platform integration (the wedge from Q6) demands structured data — you can't push inventory to Shopify based on vibes. <strong>Strong suggestion: design for hybrid from day one.</strong> The marginal cost is small; the rewrite cost later is enormous.</div>
+        </div>
+        <div class="body-section"><div class="body-label">Related</div>
+          <div class="tension-chips">
+            <button class="chip" data-jump-tension="t1">⚠ DAGs need structure</button>
+            <button class="chip" data-jump-tension="t3">⚠ integrations need structure</button>
+          </div>
+        </div>
+      </div>
+    </article>
+
+    <article class="card" id="q8">
+      <header class="card-header">
+        <span class="card-number">Q8</span>
+        <span class="card-title">What's the smallest first slice that proves the thesis?</span>
+        <span class="card-answer-preview">One killer agent</span>
+        <span class="card-chevron">›</span>
+      </header>
+      <div class="card-body">
+        <div class="body-section"><div class="body-label">Why this question</div><div class="body-content muted">The pitch named 5 things to build — that's 12–18 months before anyone uses it. MVP knife is mandatory.</div></div>
+        <div class="body-section"><div class="body-label">Options</div>
+          <ul class="options">
+            <li class="option"><span class="check">✓</span>Wizard of Oz with 3 real customers</li>
+            <li class="option chosen"><span class="check">✓</span>One killer agent that beats existing tools</li>
+            <li class="option"><span class="check">✓</span>Full agent collection, one vertical, beta</li>
+            <li class="option"><span class="check">✓</span>Platform + SDK, marketplace play</li>
+          </ul>
+        </div>
+        <div class="body-section"><div class="body-label">Commentary</div>
+          <div class="commentary">Defensible — says tenwhy starts as a product, becomes a platform later. The risk is choosing the wrong first agent: it must measurably beat incumbents within 60 days. See Q9.</div>
+        </div>
+      </div>
+    </article>
+
+    <article class="card" id="q9">
+      <header class="card-header">
+        <span class="card-number">Q9</span>
+        <span class="card-title">Which killer agent first, and what does "beats existing tools" mean concretely?</span>
+        <span class="card-answer-preview">SEO agent</span>
+        <span class="card-chevron">›</span>
+      </header>
+      <div class="card-body">
+        <div class="body-section"><div class="body-label">Why this question</div><div class="body-content muted">"One killer agent" is a strategy, not a spec. Need a measurable win condition.</div></div>
+        <div class="body-section"><div class="body-label">Options</div>
+          <ul class="options">
+            <li class="option chosen"><span class="check">✓</span>SEO agent — wins on rankings/traffic</li>
+            <li class="option"><span class="check">✓</span>Catalog agent — wins on conversion</li>
+            <li class="option"><span class="check">✓</span>Ads agent — wins on ROAS</li>
+            <li class="option"><span class="check">✓</span>Store builder — wins on time-to-launch</li>
+          </ul>
+        </div>
+        <div class="body-section"><div class="body-label">Commentary</div>
+          <div class="commentary">Three watch-items:
+            <ol>
+              <li><strong>Crowded space.</strong> Surfer, Frase, Cuppa, Jasper, NeuronWriter — sharp angle needed (vertical, full-stack execution, integration that ships the changes).</li>
+              <li><strong>Slow feedback.</strong> Google takes weeks. Self-grading runs ahead of reality. Need leading indicators (CTR, content quality scores correlated with rank).</li>
+              <li><strong>Wedge tension.</strong> SEO is per-site; cross-platform doesn't show until agent #2. Consider defining the agent as "multi-channel discovery optimization" (Google + Amazon listings + TikTok descriptions + Shopping feeds) so the moat shows from day one.</li>
+            </ol>
+          </div>
+        </div>
+        <div class="body-section"><div class="body-label">Related</div>
+          <div class="tension-chips">
+            <button class="chip implies" data-jump-edge="i1">↳ implied by Q8</button>
+            <button class="chip" data-jump-tension="t2">⚠ wedge tension</button>
+            <button class="chip" data-jump-tension="t6">⚠ feedback lag</button>
+          </div>
+        </div>
+      </div>
+    </article>
+
+    <article class="card" id="q10">
+      <header class="card-header">
+        <span class="card-number">Q10</span>
+        <span class="card-title">How does tenwhy charge?</span>
+        <span class="card-answer-preview">Sub + metered</span>
+        <span class="card-chevron">›</span>
+      </header>
+      <div class="card-body">
+        <div class="body-section"><div class="body-label">Why this question</div><div class="body-content muted">A single Owner-mode customer with 5 nightly agents can burn $500–2000/mo in tokens. Pricing must model this.</div></div>
+        <div class="body-section"><div class="body-label">Options</div>
+          <ul class="options">
+            <li class="option"><span class="check">✓</span>Flat subscription per company</li>
+            <li class="option chosen"><span class="check">✓</span>Subscription + metered usage</li>
+            <li class="option"><span class="check">✓</span>Revenue share / pay on outcomes</li>
+            <li class="option"><span class="check">✓</span>"I haven't priced this yet"</li>
+          </ul>
+        </div>
+        <div class="body-section"><div class="body-label">Commentary</div>
+          <div class="commentary">Aligns cost to value, but watch for bill shock. A self-improving agent learns to do <em>more</em> work, not less — metered usage on a self-improving agent is a recipe for surprise invoices. Mandatory: customer-visible budgets, monthly caps, MoM-spend alerts.</div>
+        </div>
+        <div class="body-section"><div class="body-label">Related</div>
+          <div class="tension-chips">
+            <button class="chip" data-jump-tension="t5">⚠ bill shock w/ self-improving</button>
+          </div>
+        </div>
+      </div>
+    </article>
+
+  </div>
+</section>
+
+<!-- ===================== TENSIONS ===================== -->
+<section id="tensions">
+  <h2>The tensions</h2>
+  <p class="section-sub">Six conflicts created by the decisions above. None are dealbreakers — but none were resolved. Each needs an explicit answer before code goes in.</p>
+
+  <div class="tensions-list">
+
+    <article class="tension-card" id="t1">
+      <div class="title">
+        <span>DAGs need structured inputs — but state is freeform notes</span>
+        <span class="links">
+          <button data-jump-card="q1">Q1</button>
+          <button data-jump-card="q7">Q7</button>
+        </span>
+      </div>
+      <p>DAG nodes have explicit input contracts. Freeform notes retrieved by similarity search are unreliable for those contracts. The agent will produce the wrong thing because retrieval missed.</p>
+      <div class="resolution"><strong>Path forward:</strong> Hybrid state from day one — structured rows for facts (catalog, inventory, customers, integrations), notes for rationale and qualitative context.</div>
+    </article>
+
+    <article class="tension-card" id="t2">
+      <div class="title">
+        <span>Cross-platform wedge vs SEO-first agent</span>
+        <span class="links">
+          <button data-jump-card="q6">Q6</button>
+          <button data-jump-card="q9">Q9</button>
+        </span>
+      </div>
+      <p>The moat is multi-platform, but classical SEO is mostly per-site (Shopify storefront). Cross-platform value doesn't show until agent #2 exists. The marketing story and the product reality drift apart.</p>
+      <div class="resolution"><strong>Path forward:</strong> Reframe the first agent as "multi-channel discovery optimization" — Google SEO + Amazon listing optimization + TikTok Shop copy + Google Shopping feeds. Cross-platform from day one, narrow enough to ship.</div>
+    </article>
+
+    <article class="tension-card" id="t3">
+      <div class="title">
+        <span>Cross-platform integrations need structured data</span>
+        <span class="links">
+          <button data-jump-card="q6">Q6</button>
+          <button data-jump-card="q7">Q7</button>
+        </span>
+      </div>
+      <p>Pushing inventory to Shopify, syncing prices to Amazon, posting to TikTok — these are typed API calls. Freeform notes can't drive them. The cross-platform wedge forces a structured data layer regardless of agent preferences.</p>
+      <div class="resolution"><strong>Path forward:</strong> Same as T1 — hybrid. Define the canonical company object early enough that every integration writes to and reads from it.</div>
+    </article>
+
+    <article class="tension-card" id="t4">
+      <div class="title">
+        <span>Owner-mode pitch vs Manager-mode reality</span>
+        <span class="links">
+          <button data-jump-card="q4">Q4</button>
+          <button data-jump-card="q5">Q5</button>
+        </span>
+      </div>
+      <p>"Agents run your business" is the differentiator. But hard guardrails on every consequential action mean the user is still in the loop for anything that matters. The pitch and the build aren't the same product.</p>
+      <div class="resolution"><strong>Path forward:</strong> Be internally honest: you're building Manager mode with great defaults. Sell it as Owner mode publicly if you must, but design support docs, dashboards, and approval UI as if Manager mode is the real product — because it is.</div>
+    </article>
+
+    <article class="tension-card" id="t5">
+      <div class="title">
+        <span>Self-improving agent + metered pricing = bill-shock machine</span>
+        <span class="links">
+          <button data-jump-card="q2">Q2</button>
+          <button data-jump-card="q10">Q10</button>
+        </span>
+      </div>
+      <p>Self-improving agents learn to do <em>more</em> work. Metered pricing scales the customer's bill with the agent's enthusiasm. The first customer who opens a $4,000 invoice churns and tells everyone.</p>
+      <div class="resolution"><strong>Path forward:</strong> Customer-visible budgets, monthly caps, MoM-spend alerts, and an "auto-throttle if approaching cap" mode. Not optional. Build before the first invoice.</div>
+    </article>
+
+    <article class="tension-card" id="t6">
+      <div class="title">
+        <span>SEO feedback lag breaks the self-judging loop</span>
+        <span class="links">
+          <button data-jump-card="q2">Q2</button>
+          <button data-jump-card="q9">Q9</button>
+        </span>
+      </div>
+      <p>Google takes weeks to rank. The self-judging loop will be approving "improvements" long before reality confirms them. Without a leading indicator, the agent improves into a hallucinated direction for weeks at a time.</p>
+      <div class="resolution"><strong>Path forward:</strong> Identify leading indicators that correlate with eventual rank — CTR on existing pages, semantic coverage scores, schema validity, internal linking density. Recalibrate the judge against these weekly, not against Google quarterly.</div>
+    </article>
+
+  </div>
+</section>
+
+<!-- ===================== SHAPE ===================== -->
+<section id="shape">
+  <h2>The shape that emerged</h2>
+  <p class="section-sub">Stitching the decisions together, this is what tenwhy looks like as a system.</p>
+  <div class="panel shape">
+    <ul class="shape-list">
+      <li><strong>Agent</strong> = a DAG of LLM calls, composable, with explicit node contracts.</li>
+      <li><strong>Self-improvement</strong> = the agent grades its own work, recalibrated periodically against real outcomes.</li>
+      <li><strong>Operating mode</strong> = functional Manager mode — Owner-mode pitch externally, hard guardrails internally so the agent can't break things irreversibly.</li>
+      <li><strong>Wedge</strong> = cross-platform integration (Shopify + Woo + Amazon + TikTok Shop + Meta), not better-on-Shopify-than-Shopify.</li>
+      <li><strong>Shared state</strong> = freeform notes + vector retrieval, with a structured layer forced in by integration needs (build hybrid from day one).</li>
+      <li><strong>GTM</strong> = one killer agent first (SEO / multi-channel discovery), then expand to the full library, then platform.</li>
+      <li><strong>Pricing</strong> = subscription + metered usage, with hard customer-visible caps.</li>
+    </ul>
+  </div>
+</section>
+
+<!-- ===================== FIRST SLICE ===================== -->
+<section id="slice">
+  <h2>The concrete first slice</h2>
+  <p class="section-sub">The only commitment in this document. Everything else is theory until this ships.</p>
+  <div class="panel slice">
+    <p>Pick one ecommerce vertical where SEO matters and most stores are on Shopify (e.g. DTC food, supplements, beauty). Recruit <strong>three paying design-partner stores</strong>. Ship the SEO agent only. Wizard-of-Oz the "orchestration platform" — there is no platform yet, you're running the DAG by hand for these three customers and learning what the platform needs to be.</p>
+
+    <div class="win">
+      <div class="win-label">Win condition</div>
+      <div>Within <strong>60 days</strong>, the agent moves each store from rank 20+ to top 10 on <strong>5 chosen long-tail keywords</strong>, measurably better than [Surfer / Frase / manual baseline].</div>
+    </div>
+
+    <div class="branches">
+      <div class="branch yes"><strong>If yes →</strong> you have a wedge. Build the second agent, then the orchestration platform, then the dashboard.</div>
+      <div class="branch no"><strong>If no →</strong> no amount of platform infra will save you. Go back to Q9 and pick a different first agent.</div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== DEFERRED ===================== -->
+<section id="deferred">
+  <h2>Things deferred</h2>
+  <div class="deferred">
+    <p>Not yet decided. Surface again once the first slice is in market.</p>
+    <ul>
+      <li>The name "tenwhy" — origin, whether it implies a "5 whys × 2" interrogation step before acting, whether to lean into that as a differentiator.</li>
+      <li>Hiring plan and team shape.</li>
+      <li>What infra is actually needed for the first slice (likely minimal — a queue, a DB, Shopify OAuth, model API access, basic admin UI).</li>
+      <li>The dashboard / overseer product — premature until ≥1 agent is proven.</li>
+      <li>The agent SDK / marketplace play — year-2 question at earliest.</li>
+    </ul>
+  </div>
+</section>
+
+<footer>
+  <strong>If you restart this process:</strong>
+  <ol>
+    <li>Re-read the original pitch at the top — has it changed?</li>
+    <li>Walk through each decision card. For each, ask: <em>would I answer the same today?</em> If no, the synthesis downstream needs revisiting.</li>
+    <li>Pay special attention to the tensions section — they were named, not resolved.</li>
+    <li>The "first slice" is the only commitment in this document. If you're three months in and haven't shipped it, stop building infra and ship.</li>
+  </ol>
+</footer>
+
+</div>
+
+<script>
+(function() {
+  const nodes = document.querySelectorAll('.node-group');
+  const edges = document.querySelectorAll('.edge');
+  const cards = document.querySelectorAll('.card');
+  const nodesG = document.getElementById('nodes');
+  const edgesG = document.getElementById('edges');
+  const labelLayer = document.getElementById('edge-label-layer');
+  const svg = document.querySelector('svg.map');
+
+  // --- Edge hover: show label ---
+  function showEdgeLabel(edgeEl) {
+    const path = edgeEl;
+    const len = path.getTotalLength();
+    const mid = path.getPointAtLength(len / 2);
+    const label = path.dataset.label;
+    if (!label) return;
+
+    // measure text width approximately
+    const textWidth = label.length * 6.2 + 16;
+    const bg = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+    bg.setAttribute('x', mid.x - textWidth / 2);
+    bg.setAttribute('y', mid.y - 11);
+    bg.setAttribute('width', textWidth);
+    bg.setAttribute('height', 22);
+    bg.setAttribute('rx', 4);
+    bg.setAttribute('class', 'edge-label-bg visible');
+    bg.setAttribute('id', 'hover-bg');
+    labelLayer.appendChild(bg);
+
+    const text = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+    text.setAttribute('x', mid.x);
+    text.setAttribute('y', mid.y + 4);
+    text.setAttribute('class', 'edge-label visible');
+    text.setAttribute('id', 'hover-text');
+    text.textContent = label;
+    labelLayer.appendChild(text);
+  }
+  function clearEdgeLabel() {
+    while (labelLayer.firstChild) labelLayer.removeChild(labelLayer.firstChild);
+  }
+
+  edges.forEach(edge => {
+    edge.addEventListener('mouseenter', () => {
+      edgesG.classList.add('dimmed');
+      edge.classList.add('active');
+      const linkedNodes = (edge.dataset.nodes || '').split(',');
+      nodesG.classList.add('dimmed');
+      linkedNodes.forEach(n => {
+        const node = document.querySelector(`.node-group[data-node="${n}"]`);
+        if (node) node.classList.add('active');
+      });
+      showEdgeLabel(edge);
+    });
+    edge.addEventListener('mouseleave', () => {
+      edgesG.classList.remove('dimmed');
+      edge.classList.remove('active');
+      nodesG.classList.remove('dimmed');
+      nodes.forEach(n => n.classList.remove('active'));
+      clearEdgeLabel();
+    });
+    edge.addEventListener('click', () => {
+      // jump to relevant tension if it's a tension edge
+      if (edge.classList.contains('tension')) {
+        const id = edge.dataset.edge;
+        jumpToTension(id);
+      }
+    });
+  });
+
+  // --- Node hover: highlight related edges ---
+  nodes.forEach(node => {
+    const id = node.dataset.node;
+    node.addEventListener('mouseenter', () => {
+      edgesG.classList.add('dimmed');
+      edges.forEach(e => {
+        const linked = (e.dataset.nodes || '').split(',');
+        if (linked.includes(id)) {
+          e.classList.add('active');
+        }
+      });
+    });
+    node.addEventListener('mouseleave', () => {
+      edgesG.classList.remove('dimmed');
+      edges.forEach(e => e.classList.remove('active'));
+    });
+    node.addEventListener('click', () => {
+      jumpToCard(id);
+    });
+  });
+
+  // --- Cards: expand/collapse ---
+  cards.forEach(card => {
+    const header = card.querySelector('.card-header');
+    header.addEventListener('click', () => {
+      card.classList.toggle('open');
+    });
+  });
+
+  // --- Jump helpers ---
+  function jumpToCard(id) {
+    const card = document.getElementById(id);
+    if (!card) return;
+    card.classList.add('open');
+    card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    highlight(card, 'highlighted');
+  }
+  function jumpToTension(id) {
+    const t = document.getElementById(id);
+    if (!t) return;
+    t.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    highlight(t, 'highlighted');
+  }
+  function highlight(el, cls) {
+    el.classList.add(cls);
+    setTimeout(() => el.classList.remove(cls), 2000);
+  }
+
+  // chips → tensions / cards / edges
+  document.querySelectorAll('[data-jump-tension]').forEach(btn => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      jumpToTension(btn.dataset.jumpTension);
+    });
+  });
+  document.querySelectorAll('[data-jump-card]').forEach(btn => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      jumpToCard(btn.dataset.jumpCard);
+    });
+  });
+  document.querySelectorAll('[data-jump-edge]').forEach(btn => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      // briefly pulse the edge
+      const edgeId = btn.dataset.jumpEdge;
+      const edge = document.querySelector(`.edge[data-edge="${edgeId}"]`);
+      if (edge) {
+        document.querySelector('#map').scrollIntoView({ behavior: 'smooth', block: 'start' });
+        setTimeout(() => {
+          edgesG.classList.add('dimmed');
+          edge.classList.add('active');
+          showEdgeLabel(edge);
+          setTimeout(() => {
+            edgesG.classList.remove('dimmed');
+            edge.classList.remove('active');
+            clearEdgeLabel();
+          }, 2500);
+        }, 500);
+      }
+    });
+  });
+})();
+</script>
+
+</body>
+</html>
